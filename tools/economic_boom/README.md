@@ -6,7 +6,7 @@ Output: statistics, figures and map tiles for the **ECONOMIC BOOM** tab of the U
 ## Run it (terminal)
 
 ```bash
-cd /home/keerthana/thrisha/NightLight_JPSS_Live/tools/economic_boom
+cd /home/keerthana/thrisha/NightLight_Live/tools/economic_boom
 
 # 1) quick check on 2 tiles (Delhi + Pearl River Delta), writes to /tmp/eb_test, does not touch the UI
 ./run_all.sh test

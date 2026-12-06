@@ -212,7 +212,7 @@ def update_merged_composite(grid, nightly_out: Path, comp_tif: Path, target_date
 
 
 def run_asia_pipeline(target_dates: List[str] = None, rebuild_merged: bool = False):
-    project_root = Path("/home/keerthana/thrisha/NightLight_JPSS_Live")
+    project_root = Path("/home/keerthana/thrisha/NightLight_Live")
     config_path = project_root / "service/config/config.yaml"
     with open(config_path, "r") as f:
         cfg = yaml.safe_load(f)

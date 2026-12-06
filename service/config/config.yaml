@@ -2,7 +2,7 @@
 # Reference: Earth Observation Group (EOG), Colorado School of Mines logic
 # Specifications: docs/VIIRS_India_Nightlights_Antigravity_Prompt.md
 
-project_root: "/home/keerthana/thrisha/NightLight_JPSS_Live"
+project_root: "/home/keerthana/thrisha/NightLight_Live"
 nas_output_root: "/mnt/satellite_nets_2/Medium_Satellite_Image/Common_Team/Night_Light_data/years/NOAA21/outputs"
 quality_display_root: "/mnt/satellite_nets_2/Medium_Satellite_Image/Common_Team/Night_Light_data/years/NOAA21/outputs/data/quality_v2"
 nas_input_root: "/mnt/satellite_nets_2/Medium_Satellite_Image/Common_Team/Night_Light_data/raw"
@@ -17,10 +17,10 @@ project:
 
 paths:
   raw_data_dir: "/mnt/satellite_nets_2/Medium_Satellite_Image/Common_Team/Night_Light_data/raw"
-  output_dir: "/home/keerthana/thrisha/NightLight_JPSS_Live/outputs"
-  eez_gpkg: "/home/keerthana/thrisha/NightLight_JPSS_Live/data/reference/World_EEZ_v12_20231025_gpkg/World_EEZ_v12_20231025_gpkg/eez_v12.gpkg"
-  mpa_csv_dir: "/home/keerthana/thrisha/NightLight_JPSS_Live/data/reference"
-  quarantine_dir: "/home/keerthana/thrisha/NightLight_JPSS_Live/data/quarantine"
+  output_dir: "/home/keerthana/thrisha/NightLight_Live/outputs"
+  eez_gpkg: "/home/keerthana/thrisha/NightLight_Live/data/reference/World_EEZ_v12_20231025_gpkg/World_EEZ_v12_20231025_gpkg/eez_v12.gpkg"
+  mpa_csv_dir: "/home/keerthana/thrisha/NightLight_Live/data/reference"
+  quarantine_dir: "/home/keerthana/thrisha/NightLight_Live/data/quarantine"
 
 # Night window used by the download planner (/plan): same as the live pipeline (download/config.py), IST.
 night_window_local: { start: "19:00", end: "05:30" }

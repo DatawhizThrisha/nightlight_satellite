@@ -49,20 +49,20 @@ services:
       - "host.docker.internal:host-gateway"
     volumes:
       - /mnt/satellite_nets_2:/mnt/satellite_nets_2:ro                     # live NAS, read-only
-      - ${SANDBOX_DIR:-/mnt/satellite_nets_2/Medium_Satellite_Image/Common_Team/Night_Light_split_sandbox}/data:/home/keerthana/thrisha/NightLight_JPSS_Live/data
-      - ${SANDBOX_DIR:-/mnt/satellite_nets_2/Medium_Satellite_Image/Common_Team/Night_Light_split_sandbox}/outputs:/home/keerthana/thrisha/NightLight_JPSS_Live/outputs
-      - ./docs:/home/keerthana/thrisha/NightLight_JPSS_Live/docs:ro
+      - ${SANDBOX_DIR:-/mnt/satellite_nets_2/Medium_Satellite_Image/Common_Team/Night_Light_split_sandbox}/data:/home/keerthana/thrisha/NightLight_Live/data
+      - ${SANDBOX_DIR:-/mnt/satellite_nets_2/Medium_Satellite_Image/Common_Team/Night_Light_split_sandbox}/outputs:/home/keerthana/thrisha/NightLight_Live/outputs
+      - ./docs:/home/keerthana/thrisha/NightLight_Live/docs:ro
       # big folders: read-only views of the live ones
-      - { type: bind, read_only: true, source: "${NAS_DIR:-/mnt/satellite_nets_2/Medium_Satellite_Image/Common_Team/Night_Light_data}/data/economic_boom",   target: /home/keerthana/thrisha/NightLight_JPSS_Live/data/economic_boom }
-      - { type: bind, read_only: true, source: "${NAS_DIR:-/mnt/satellite_nets_2/Medium_Satellite_Image/Common_Team/Night_Light_data}/data/change_pixel",    target: /home/keerthana/thrisha/NightLight_JPSS_Live/data/change_pixel }
-      - { type: bind, read_only: true, source: "${NAS_DIR:-/mnt/satellite_nets_2/Medium_Satellite_Image/Common_Team/Night_Light_data}/data/patterns",        target: /home/keerthana/thrisha/NightLight_JPSS_Live/data/patterns }
-      - { type: bind, read_only: true, source: "${NAS_DIR:-/mnt/satellite_nets_2/Medium_Satellite_Image/Common_Team/Night_Light_data}/data/reference",       target: /home/keerthana/thrisha/NightLight_JPSS_Live/data/reference }
-      - { type: bind, read_only: true, source: "${NAS_DIR:-/mnt/satellite_nets_2/Medium_Satellite_Image/Common_Team/Night_Light_data}/outputs/economic_boom", target: /home/keerthana/thrisha/NightLight_JPSS_Live/outputs/economic_boom }
-      - { type: bind, read_only: true, source: "${NAS_DIR:-/mnt/satellite_nets_2/Medium_Satellite_Image/Common_Team/Night_Light_data}/outputs/region_raw",   target: /home/keerthana/thrisha/NightLight_JPSS_Live/outputs/region_raw }
-      - { type: bind, read_only: true, source: "${NAS_DIR:-/mnt/satellite_nets_2/Medium_Satellite_Image/Common_Team/Night_Light_data}/raw/nightly",          target: /home/keerthana/thrisha/NightLight_JPSS_Live/outputs/nightly }
-      - { type: bind, read_only: true, source: "${NAS_DIR:-/mnt/satellite_nets_2/Medium_Satellite_Image/Common_Team/Night_Light_data}/raw/composites",       target: /home/keerthana/thrisha/NightLight_JPSS_Live/outputs/composites }
-      - { type: bind, read_only: true, source: "${NAS_DIR:-/mnt/satellite_nets_2/Medium_Satellite_Image/Common_Team/Night_Light_data}/raw/pngs_raw",         target: /home/keerthana/thrisha/NightLight_JPSS_Live/outputs/pngs_raw }
-      - { type: bind, read_only: true, source: "${NAS_DIR:-/mnt/satellite_nets_2/Medium_Satellite_Image/Common_Team/Night_Light_data}/raw/pngs_raw_full",    target: /home/keerthana/thrisha/NightLight_JPSS_Live/outputs/pngs_raw_full }
+      - { type: bind, read_only: true, source: "${NAS_DIR:-/mnt/satellite_nets_2/Medium_Satellite_Image/Common_Team/Night_Light_data}/data/economic_boom",   target: /home/keerthana/thrisha/NightLight_Live/data/economic_boom }
+      - { type: bind, read_only: true, source: "${NAS_DIR:-/mnt/satellite_nets_2/Medium_Satellite_Image/Common_Team/Night_Light_data}/data/change_pixel",    target: /home/keerthana/thrisha/NightLight_Live/data/change_pixel }
+      - { type: bind, read_only: true, source: "${NAS_DIR:-/mnt/satellite_nets_2/Medium_Satellite_Image/Common_Team/Night_Light_data}/data/patterns",        target: /home/keerthana/thrisha/NightLight_Live/data/patterns }
+      - { type: bind, read_only: true, source: "${NAS_DIR:-/mnt/satellite_nets_2/Medium_Satellite_Image/Common_Team/Night_Light_data}/data/reference",       target: /home/keerthana/thrisha/NightLight_Live/data/reference }
+      - { type: bind, read_only: true, source: "${NAS_DIR:-/mnt/satellite_nets_2/Medium_Satellite_Image/Common_Team/Night_Light_data}/outputs/economic_boom", target: /home/keerthana/thrisha/NightLight_Live/outputs/economic_boom }
+      - { type: bind, read_only: true, source: "${NAS_DIR:-/mnt/satellite_nets_2/Medium_Satellite_Image/Common_Team/Night_Light_data}/outputs/region_raw",   target: /home/keerthana/thrisha/NightLight_Live/outputs/region_raw }
+      - { type: bind, read_only: true, source: "${NAS_DIR:-/mnt/satellite_nets_2/Medium_Satellite_Image/Common_Team/Night_Light_data}/raw/nightly",          target: /home/keerthana/thrisha/NightLight_Live/outputs/nightly }
+      - { type: bind, read_only: true, source: "${NAS_DIR:-/mnt/satellite_nets_2/Medium_Satellite_Image/Common_Team/Night_Light_data}/raw/composites",       target: /home/keerthana/thrisha/NightLight_Live/outputs/composites }
+      - { type: bind, read_only: true, source: "${NAS_DIR:-/mnt/satellite_nets_2/Medium_Satellite_Image/Common_Team/Night_Light_data}/raw/pngs_raw",         target: /home/keerthana/thrisha/NightLight_Live/outputs/pngs_raw }
+      - { type: bind, read_only: true, source: "${NAS_DIR:-/mnt/satellite_nets_2/Medium_Satellite_Image/Common_Team/Night_Light_data}/raw/pngs_raw_full",    target: /home/keerthana/thrisha/NightLight_Live/outputs/pngs_raw_full }
     mem_limit: 6g
     cpus: 4
     stop_grace_period: 30s

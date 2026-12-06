@@ -27,31 +27,31 @@ x-common: &common
     # writing to the server's local disk. Change the two paths in .env (NL_DATA_DIR / NL_OUTPUTS_DIR) to move them.
     - type: bind
       source: ${NL_DATA_DIR:-/mnt/satellite_nets_2/Medium_Satellite_Image/Common_Team/Night_Light_data/data}
-      target: /home/keerthana/thrisha/NightLight_JPSS_Live/data
+      target: /home/keerthana/thrisha/NightLight_Live/data
       bind: { create_host_path: false }
     - type: bind
       source: ${NL_OUTPUTS_DIR:-/mnt/satellite_nets_2/Medium_Satellite_Image/Common_Team/Night_Light_data/outputs}
-      target: /home/keerthana/thrisha/NightLight_JPSS_Live/outputs
+      target: /home/keerthana/thrisha/NightLight_Live/outputs
       bind: { create_host_path: false }
     # These four output folders are stored in raw/ on the NAS (the NAS cannot keep the old symbolic links), so they are mounted in place:
     - type: bind
       source: /mnt/satellite_nets_2/Medium_Satellite_Image/Common_Team/Night_Light_data/raw/nightly
-      target: /home/keerthana/thrisha/NightLight_JPSS_Live/outputs/nightly
+      target: /home/keerthana/thrisha/NightLight_Live/outputs/nightly
       bind: { create_host_path: false }
     - type: bind
       source: /mnt/satellite_nets_2/Medium_Satellite_Image/Common_Team/Night_Light_data/raw/composites
-      target: /home/keerthana/thrisha/NightLight_JPSS_Live/outputs/composites
+      target: /home/keerthana/thrisha/NightLight_Live/outputs/composites
       bind: { create_host_path: false }
     - type: bind
       source: /mnt/satellite_nets_2/Medium_Satellite_Image/Common_Team/Night_Light_data/raw/pngs_raw
-      target: /home/keerthana/thrisha/NightLight_JPSS_Live/outputs/pngs_raw
+      target: /home/keerthana/thrisha/NightLight_Live/outputs/pngs_raw
       bind: { create_host_path: false }
     - type: bind
       source: /mnt/satellite_nets_2/Medium_Satellite_Image/Common_Team/Night_Light_data/raw/pngs_raw_full
-      target: /home/keerthana/thrisha/NightLight_JPSS_Live/outputs/pngs_raw_full
+      target: /home/keerthana/thrisha/NightLight_Live/outputs/pngs_raw_full
       bind: { create_host_path: false }
-    - ./docs:/home/keerthana/thrisha/NightLight_JPSS_Live/docs
-    - ./.env:/home/keerthana/thrisha/NightLight_JPSS_Live/.env:ro      # secrets: edit this file, no rebuild needed
+    - ./docs:/home/keerthana/thrisha/NightLight_Live/docs
+    - ./.env:/home/keerthana/thrisha/NightLight_Live/.env:ro      # secrets: edit this file, no rebuild needed
     - /mnt/satellite_nets_2:/mnt/satellite_nets_2                      # the NAS: raw granules, processed results, the night-light convention folder
   logging:
     driver: json-file

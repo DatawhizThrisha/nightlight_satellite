@@ -4,7 +4,7 @@
 # Scheduler OFF only on purpose:  NO_SCHEDULER=1 ./run_ui_local.sh
 # Usage:  ./run_ui_local.sh          (start)
 #         ./run_ui_local.sh stop     (stop)
-PROJECT_DIR="/home/keerthana/thrisha/NightLight_JPSS_Live"
+PROJECT_DIR="/home/keerthana/thrisha/NightLight_Live"
 UVICORN="/home/keerthana/thrisha/common_venv/bin/uvicorn"
 PORT=8099
 HOST="${HOST:-0.0.0.0}"       # 0.0.0.0 = listen on 127.0.0.1 AND network IP; set HOST=127.0.0.1 for loopback only
@@ -63,7 +63,7 @@ PID=$1; LIMIT_KB=6291456
 while kill -0 "$PID" 2>/dev/null; do
   r=$(ps -o rss= -p "$PID" 2>/dev/null | tr -d ' ')
   if [ -n "$r" ] && [ "$r" -gt "$LIMIT_KB" ]; then
-    echo "$(date '+%F %T') RSS ${r}KB > 6GB limit, killing $PID" >> /home/keerthana/thrisha/NightLight_JPSS_Live/data/logs/ui_local.log
+    echo "$(date '+%F %T') RSS ${r}KB > 6GB limit, killing $PID" >> /home/keerthana/thrisha/NightLight_Live/data/logs/ui_local.log
     kill "$PID"; break
   fi
   sleep 3

@@ -36,7 +36,7 @@ def main():
     args = ap.parse_args()
 
     start_time = time.time()
-    config_path = '/home/keerthana/thrisha/NightLight_JPSS_Live/service/config/config.yaml'
+    config_path = '/home/keerthana/thrisha/NightLight_Live/service/config/config.yaml'
     with open(config_path, 'r') as f:
         cfg = yaml.safe_load(f)
 
@@ -60,14 +60,14 @@ def main():
 
     # --- PHASE 0: Raw Data Acquisition & Verification ---
     print("\n[PIPELINE_STAGE 0/7] Raw Data Acquisition & Inventory Verification...")
-    manifest_csv = '/home/keerthana/thrisha/NightLight_JPSS_Live/data/manifest.csv'
+    manifest_csv = '/home/keerthana/thrisha/NightLight_Live/data/manifest.csv'
     if args.scan or not os.path.exists(manifest_csv):
         print("  Scanning raw archive for granules matching domain...")
         from viirs_india.manifest import scan_raw_archive, generate_inventory_report
         df_manifest = scan_raw_archive(cfg)
-        os.makedirs('/home/keerthana/thrisha/NightLight_JPSS_Live/data', exist_ok=True)
+        os.makedirs('/home/keerthana/thrisha/NightLight_Live/data', exist_ok=True)
         df_manifest.to_csv(manifest_csv, index=False)
-        inventory_doc = '/home/keerthana/thrisha/NightLight_JPSS_Live/docs/data_inventory.md'
+        inventory_doc = '/home/keerthana/thrisha/NightLight_Live/docs/data_inventory.md'
         generate_inventory_report(df_manifest, inventory_doc)
         print(f"  Verified manifest created with {len(df_manifest)} granules.")
     else:
@@ -126,7 +126,7 @@ def main():
     print("\n>>> PHASE 7: Generating PILOT_REPORT.md and STATUS_REPORT.md...")
     elapsed = time.time() - start_time
     
-    pilot_report_path = "/home/keerthana/thrisha/NightLight_JPSS_Live/docs/PILOT_REPORT.md"
+    pilot_report_path = "/home/keerthana/thrisha/NightLight_Live/docs/PILOT_REPORT.md"
     with open(pilot_report_path, "w") as f_rep:
         f_rep.write("# VIIRS India Nighttime Lights: Pilot Dataset Report (1 to 12 November 2026)\n\n")
         f_rep.write(f"**Generated:** {datetime.now().strftime('%Y-%m-%d %H:%M:%S IST')}  \n")

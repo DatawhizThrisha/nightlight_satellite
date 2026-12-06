@@ -13,7 +13,7 @@ Per region x night this writes next to the raw frame (outputs/region_raw/<key>.*
 
 region_change_alerts.py --thick-cloud-mask then reads <key>_nothick.npy instead of <key>.npy.
 
-Usage (from NightLight_JPSS_Live):
+Usage (from NightLight_Live):
     PYTHONPATH=service ../common_venv/bin/python tools/build_region_thick_cloud.py                       # all regions, all nights
     PYTHONPATH=service ../common_venv/bin/python tools/build_region_thick_cloud.py --dates 2026-11-13 2026-11-14 --regions Korla-1
     --classes 0 1      which cloud classes count as thick (default 0 only)

@@ -2,7 +2,7 @@
 # Starts the NightLight UI/API. It is ALWAYS memory-capped: an uncapped start once grew to ~17 GB.
 set -e
 
-PROJECT_DIR="/home/keerthana/thrisha/NightLight_JPSS_Live"
+PROJECT_DIR="/home/keerthana/thrisha/NightLight_Live"
 VENV_UVICORN="/home/keerthana/thrisha/common_venv/bin/uvicorn"
 LOG_FILE="$PROJECT_DIR/data/logs/server.log"
 PORT=8099

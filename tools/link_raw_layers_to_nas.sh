@@ -5,7 +5,7 @@
 # The project keeps using the same outputs/... paths (they become symlinks), so no code change is needed.
 # Run it ONCE, while build_raw_dnb_layers.py is NOT running. Safe to run again.
 set -e
-PROJECT_DIR="/home/keerthana/thrisha/NightLight_JPSS_Live"
+PROJECT_DIR="/home/keerthana/thrisha/NightLight_Live"
 NAS="/mnt/satellite_nets_2/Medium_Satellite_Image/Common_Team/Night_Light_data/raw"
 cd "$PROJECT_DIR"
 

@@ -193,17 +193,17 @@ def generate_inventory_report(df: pd.DataFrame, output_path: str):
         f.write("- **Diwali Festival Dates:** 2026-11-08 to 2026-11-09 flagged for festival impact analysis.\n")
 
 if __name__ == "__main__":
-    with open('/home/keerthana/thrisha/NightLight_JPSS_Live/service/config/config.yaml', 'r') as f:
+    with open('/home/keerthana/thrisha/NightLight_Live/service/config/config.yaml', 'r') as f:
         cfg = yaml.safe_load(f)
         
     print("Scanning archive sequentially (night window only)...")
     df_manifest = scan_raw_archive(cfg)
     
-    os.makedirs('/home/keerthana/thrisha/NightLight_JPSS_Live/data', exist_ok=True)
-    manifest_csv = '/home/keerthana/thrisha/NightLight_JPSS_Live/data/manifest.csv'
+    os.makedirs('/home/keerthana/thrisha/NightLight_Live/data', exist_ok=True)
+    manifest_csv = '/home/keerthana/thrisha/NightLight_Live/data/manifest.csv'
     df_manifest.to_csv(manifest_csv, index=False)
     print(f"Manifest written to {manifest_csv} ({len(df_manifest)} total granules)")
     
-    inventory_doc = '/home/keerthana/thrisha/NightLight_JPSS_Live/docs/data_inventory.md'
+    inventory_doc = '/home/keerthana/thrisha/NightLight_Live/docs/data_inventory.md'
     generate_inventory_report(df_manifest, inventory_doc)
     print(f"Inventory report written to {inventory_doc}")

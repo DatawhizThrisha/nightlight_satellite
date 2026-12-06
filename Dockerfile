@@ -13,7 +13,7 @@ ARG APP_GID=1003
 RUN groupadd -g ${APP_GID} app && useradd -u ${APP_UID} -g ${APP_GID} -m app
 
 # The project lives at the same absolute path as on the host: config.yaml, the scheduler state and the NAS symlinks hold absolute paths.
-ARG APP_DIR=/home/keerthana/thrisha/NightLight_JPSS_Live
+ARG APP_DIR=/home/keerthana/thrisha/NightLight_Live
 WORKDIR ${APP_DIR}
 RUN chown app:app ${APP_DIR}
 

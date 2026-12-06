@@ -11,7 +11,7 @@
     focus: "ipc", topN: 20, hl: null, rows: [] };
   const FOCUS_IPC = ["IND", "PAK", "CHN", "NPL", "BTN", "BGD", "LKA", "AFG", "MMR"];   // India, Pakistan, China + neighbours
   const PIN = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.6"/></svg>';
-  const CMD = "cd /home/keerthana/thrisha/NightLight_JPSS_Live/tools/economic_boom && ./run_all.sh";
+  const CMD = "cd /home/keerthana/thrisha/NightLight_Live/tools/economic_boom && ./run_all.sh";
   const fmt = (v, d = 0) => (v == null || !Number.isFinite(+v) ? "—" : (+v).toLocaleString(undefined, { maximumFractionDigits: d }));
   const map = () => window.worldMapState && window.worldMapState.map;
 
