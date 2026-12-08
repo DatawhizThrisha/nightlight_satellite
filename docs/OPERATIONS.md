@@ -28,7 +28,6 @@ A night that looks "stuck" is normally NASA publishing late: cloud masks come fi
 | A request returns 500 with `PermissionError` under `outputs/` | A file there is owned by root (another container wrote it). `sudo chown -R "$USER": outputs data`; run any container that mounts `outputs/` as `user: "1002:1003"`. |
 | No new night after 06:00 IST | NASA has not published it yet (check `data/auto_pipeline.log`), or the scheduler is off (UI toggle / `JPSS_NO_SCHEDULER`). |
 | `docker compose up` cannot bind a port | An old non-Docker server still runs: `tools/run_ui_local.sh stop`, `systemctl --user disable --now jpss-ui`. |
-| Vessel search says the token is not set | Add `GFW_API_TOKEN=` to `.env` (no restart needed). |
 | NAS not reachable | Check `ls /mnt/satellite_nets_2`; restart the containers after the mount is back. |
 
 ## Where the data is stored

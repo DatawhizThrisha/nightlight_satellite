@@ -2640,11 +2640,6 @@ th {
   box-shadow: none;
 }
 
-.layer-swatch-dot.swatch-ais {
-  background: var(--green-ok);
-  box-shadow: none;
-}
-
 .layer-swatch-line {
   width: 12px;
   height: 3px;
@@ -4951,16 +4946,6 @@ th {
 .legend-dnb-block { margin-top:5px; padding-top:5px; }
 .legend-dnb-bar { height:8px; margin-top:4px; }
 .legend-dnb-block .legend-sub { font-size:9px; }
-
-/* Live AIS ship markers: permanent green pulsing emoji */
-.ais-ship-icon { background: transparent; border: 0; }
-.ais-ship-icon .ais-ship-emoji { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:15px; line-height:1; filter:drop-shadow(0 0 3px var(--green-ok)) drop-shadow(0 0 6px color-mix(in srgb, var(--green-ok) 80%, transparent)); }
-.ais-ship-icon .ais-ship-ring { position:absolute; inset:2px; border-radius:50%; border:2px solid var(--green-ok); background:color-mix(in srgb, var(--green-ok) 18%, transparent); animation: aisPulse 2s ease-out infinite; }
-@keyframes aisPulse { 0% { transform:scale(.55); opacity:.95; } 100% { transform:scale(1.35); opacity:0; } }
-
-/* Offshore rig markers */
-.rig-icon { background: transparent; border: 0; }
-.rig-icon span { display:flex; align-items:center; justify-content:center; width:22px; height:22px; font-size:15px; line-height:1; filter:drop-shadow(0 0 3px color-mix(in srgb, var(--amber) 90%, transparent)); }
 
 /* Area analysis: draw polygon -> light over time */
 .aoi-tl-details > summary::-webkit-details-marker { display:none; }

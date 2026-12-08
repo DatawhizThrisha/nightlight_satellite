@@ -3414,36 +3414,6 @@ def update_thresholds(request: ThresholdUpdate) -> dict[str, Any]:
 # VIIRS India Master Specification Endpoints (Maritime, Analytics & QA)
 # =========================================================================
 
-@app.get("/api/v1/maritime/eez")
-def maritime_eez() -> dict[str, Any]:
-    from . import maritime
-    return maritime.get_eez_summary()
-
-
-@app.get("/api/v1/maritime/mpa")
-def maritime_mpa() -> dict[str, Any]:
-    from . import maritime
-    return maritime.get_mpa_summary()
-
-
-@app.get("/api/v1/maritime/vessels")
-def maritime_vessels(query: str = Query(default="india", min_length=1)) -> dict[str, Any]:
-    from . import maritime
-    return maritime.search_gfw_vessels(query=query)
-
-
-@app.get("/api/v1/maritime/ais-live")
-def maritime_ais_live() -> dict[str, Any]:
-    from . import ais_stream
-    return ais_stream.refresh()
-
-
-@app.get("/api/v1/maritime/lit-vs-ais", dependencies=[Depends(heavy_slot)])
-def maritime_lit_vs_ais(date: str = Query(pattern=r"^\d{4}-\d{2}-\d{2}$"), threshold: float = Query(default=5.0, ge=1.0, le=200.0)) -> dict[str, Any]:
-    from . import maritime_lights
-    return maritime_lights.lit_vs_ais(date, threshold)
-
-
 class AoiTimelineRequest(BaseModel):
     geometry: dict[str, Any]
     start_date: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
@@ -3608,12 +3578,6 @@ def aoi_export_image(req: AoiExportImageRequest):
             "Cache-Control": "no-store",
         },
     )
-
-
-@app.get("/api/v1/maritime/fishing-bans")
-def maritime_fishing_bans() -> dict[str, Any]:
-    from . import maritime
-    return maritime.get_fishing_ban_status()
 
 
 @app.get("/api/v1/analysis/timeseries")

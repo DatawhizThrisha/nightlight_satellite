@@ -444,9 +444,6 @@
 
             <!-- Maritime group removed from the panel. Hidden inputs stay (unchecked) because app.js still reads these ids. -->
             <div hidden aria-hidden="true">
-              <input type="checkbox" id="panelLayerEez">
-              <input type="checkbox" id="panelLayerOilRigs">
-              <input type="checkbox" id="panelLayerVbd">
               <input type="checkbox" id="panelLayerCandidates">
             </div>
           </section>
@@ -920,7 +917,6 @@
                   </div>
                   <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; font-size:10px;">
                     <button type="button" class="btn-jump-tab" data-tab="layersWindow" style="text-align:left; padding:5px 8px;">🗺️ View Composites</button>
-                    <button type="button" class="btn-jump-tab" data-tab="maritimeWindow" style="text-align:left; padding:5px 8px;">🚢 VBD Maritime</button>
                   </div>
                 </div>
               </section>
@@ -1228,161 +1224,6 @@
           </div>
 
         </section>
-
-        <!-- TAB 4 · MARITIME & VESSEL INTELLIGENCE PANEL (VBD, GFW, EEZ, MPA) -->
-        <section id="maritimeWindow" class="window-pane hidden" hidden>
-          <section class="stats-grid" aria-label="Maritime overview">
-            <article class="stat-card accent-teal"><span class="stat-label">India EEZ</span><strong id="statEezArea">2,323,948</strong><span class="stat-note">km² sovereign sea</span></article>
-            <article class="stat-card accent-blue"><span class="stat-label">Protected Areas</span><strong id="statMpaSites">804 Sites</strong><span class="stat-note">IND, PAK, CHN MPAs</span></article>
-            <article class="stat-card accent-gold"><span class="stat-label">Live Vessels</span><strong id="statAisTotal">—</strong><span class="stat-note">AISStream · right now</span></article>
-            <article class="stat-card accent-pink"><span class="stat-label">Fishing Vessels</span><strong id="statAisFishing">—</strong><span class="stat-note">AIS type 30</span></article>
-          </section>
-
-          <!-- Maritime EEZ & Jurisdiction Card -->
-          <section class="card">
-            <div class="card-heading">
-              <div><p class="eyebrow">SECTION 24.3 · MARINE REGIONS</p><h2>Exclusive Economic Zones (EEZ)</h2></div>
-              <span id="eezBadge" class="status success">GPKG LOADED</span>
-            </div>
-            <p class="muted" style="font-size:11px; margin-top:4px;">
-              World EEZ v12 boundaries covering India mainland, Andaman &amp; Nicobar, Pakistan, Sri Lanka, Bangladesh, Myanmar, and the Maldives.
-            </p>
-            <div style="display:flex; gap:8px; margin-top:10px;">
-              <select id="eezSelect" style="flex:1; font-size:11px; padding:6px 8px;">
-                <option value="all">Focus: All South Asia EEZs</option>
-                <option value="ind_mainland">India Mainland EEZ (1,659,500 km²)</option>
-                <option value="ind_andaman">Andaman &amp; Nicobar EEZ (664,448 km²)</option>
-                <option value="pakistan">Pakistan EEZ (224,361 km²)</option>
-                <option value="srilanka">Sri Lanka EEZ (533,559 km²)</option>
-                <option value="bangladesh">Bangladesh EEZ (112,166 km²)</option>
-                <option value="maldives">Maldives EEZ (923,833 km²)</option>
-              </select>
-              <button id="btnFocusEez" type="button" style="padding:6px 12px; font-size:11px;">Focus Map</button>
-            </div>
-          </section>
-
-          <!-- Marine Protected Areas (WDPA) Card -->
-          <section class="card">
-            <div class="card-heading">
-              <div><p class="eyebrow">SECTION 24.4 · PROTECTED PLANET</p><h2>Marine Protected Areas (WDPA)</h2></div>
-              <span class="status" style="color:var(--cyan); border-color:var(--cyan);">22,906 km²</span>
-            </div>
-            <div style="display:flex; justify-content:space-between; align-items:center; margin:6px 0; font-size:11px;">
-              <span>Sites by Country:</span>
-              <span style="font-family:var(--font-mono); color:var(--gold);">India: 771 · China: 23 · Pakistan: 10</span>
-            </div>
-            <div class="table-wrap" style="max-height:160px; margin-top:8px;">
-              <table>
-                <thead><tr><th>Site Name</th><th>Country</th><th>Realm</th><th>Marine km²</th><th>Status</th></tr></thead>
-                <tbody id="mpaTableBody">
-                  <tr><td>Sundarbans</td><td>IND</td><td>Marine</td><td>3,037.5</td><td>Designated</td></tr>
-                  <tr><td>Gulf of Mannar</td><td>IND</td><td>Marine</td><td>7,589.3</td><td>Designated</td></tr>
-                  <tr><td>Chilika Lake</td><td>IND</td><td>Coastal</td><td>738.5</td><td>Designated</td></tr>
-                  <tr><td>Sundarban Reserve Forest</td><td>IND</td><td>Coastal</td><td>2,055.2</td><td>Designated</td></tr>
-                  <tr><td>Parc national des Sundarbans</td><td>IND</td><td>Marine</td><td>241.6</td><td>Inscribed</td></tr>
-                </tbody>
-              </table>
-            </div>
-          </section>
-
-          <!-- Global Fishing Watch AIS Live Query Card -->
-          <section class="card">
-            <div class="card-heading">
-              <div><p class="eyebrow">SECTION 24.5 · GLOBAL FISHING WATCH</p><h2>Live GFW AIS Vessel Search</h2></div>
-              <span class="status success">API TOKEN ACTIVE</span>
-            </div>
-            <p class="muted" style="font-size:11px; margin-top:4px;">
-              Query GFW Gateway v3 for active vessels, AIS transponders, ship types, and MMSI in the Indian Ocean.
-            </p>
-            <div style="display:flex; gap:6px; margin:8px 0;">
-              <input id="gfwSearchInput" type="text" value="india" placeholder="Search vessel name, callsign, or flag..." style="flex:2; font-size:11px; padding:6px 8px;">
-              <button id="gfwSearchBtn" type="button" class="primary" style="flex:1; padding:6px 10px; font-size:11px;">Search AIS</button>
-            </div>
-            <div class="table-wrap" style="max-height:160px;">
-              <table>
-                <thead><tr><th>Vessel / Name</th><th>Flag</th><th>SSVID/MMSI</th><th>Length</th><th>Max Spd</th></tr></thead>
-                <tbody id="gfwVesselTableBody">
-                  <tr><td colspan="5" class="empty">Click Search AIS to query live Global Fishing Watch API.</td></tr>
-                </tbody>
-              </table>
-            </div>
-          </section>
-
-          <!-- AISStream live vessel positions -->
-          <section class="card">
-            <div class="card-heading">
-              <div><p class="eyebrow">LIVE · AISSTREAM</p><h2>Live Vessel Positions</h2></div>
-              <span id="aisStatusBadge" class="status">CONNECTING…</span>
-            </div>
-            <p class="muted" style="font-size:11px; margin-top:4px;">
-              Real AIS positions received now (Indian Ocean, Gulf of Aden to Malacca). Terrestrial AIS: strong near coasts, sparse in open ocean. Positions build up while this tab is open.
-            </p>
-            <div style="display:flex; align-items:center; gap:10px; margin:8px 0; font-size:11px;">
-              <label><input type="checkbox" id="aisShowOnMap" checked> Show on map</label>
-              <button type="button" id="aisRefreshBtn" class="btn-micro">Refresh</button>
-              <span id="aisSummary" class="muted" style="font-size:10px;"></span>
-            </div>
-            <div id="aisLegend" style="display:flex; flex-wrap:wrap; gap:8px; font-size:10px; color:var(--text-secondary); margin-bottom:6px;"></div>
-            <figure id="aisGifBox" style="margin:0 0 8px;">
-              <img id="aisGif" src="assets/ais_movement.gif?v=1" alt="Animated recorded AIS ship movement" style="width:100%; border:1px solid var(--line); border-radius:6px; display:block;" onerror="document.getElementById('aisGifBox').style.display='none'">
-              <figcaption class="muted" style="font-size:10px; margin-top:3px;">Recorded ship movement, sped up. Real AIS reports; motion between reports is interpolated.</figcaption>
-            </figure>
-            <div class="table-wrap" style="max-height:200px;">
-              <table>
-                <thead><tr><th>Vessel</th><th>Type</th><th>Lat/Lon</th><th>Speed</th><th>Seen</th></tr></thead>
-                <tbody id="aisTableBody"><tr><td colspan="5" class="empty">Waiting for AIS reports…</td></tr></tbody>
-              </table>
-            </div>
-          </section>
-
-          <!-- Maritime lights vs AIS -->
-          <section class="card">
-            <div class="card-heading">
-              <div><p class="eyebrow">DNB × AIS</p><h2>Maritime Lights vs AIS</h2></div>
-              <span id="litAisBadge" class="status">—</span>
-            </div>
-            <p class="muted" style="font-size:11px; margin-top:4px;">
-              Lit spots at sea (inside the sea-only EEZ, ≥5 nW) for a night, compared with AIS positions logged that day within 10 km. Listed rigs are marked separately.
-            </p>
-            <div style="display:flex; align-items:center; gap:8px; margin:8px 0; font-size:11px;">
-              <select id="litAisDate" style="flex:1; font-size:11px; padding:5px 8px;"></select>
-              <label><input type="checkbox" id="litAisShow" checked> Map</label>
-            </div>
-            <div id="litAisSummary" style="font-size:11px; display:flex; flex-wrap:wrap; gap:10px;"></div>
-            <p id="litAisNote" class="muted" style="font-size:10px; margin-top:6px; line-height:1.4;"></p>
-            <div class="table-wrap" style="max-height:170px; margin-top:6px;">
-              <table>
-                <thead><tr><th>Lat/Lon</th><th>Radiance (nW)</th><th>Class</th></tr></thead>
-                <tbody id="litAisTable"><tr><td colspan="3" class="empty">Choose a night.</td></tr></tbody>
-              </table>
-            </div>
-          </section>
-
-          <!-- Uniform Fishing Ban Tracker Card -->
-          <section class="card">
-            <div class="card-heading">
-              <div><p class="eyebrow">SECTION 14.3 · MONSOON BANS</p><h2>Uniform Seasonal Fishing Bans</h2></div>
-              <span class="status">SCHEDULED</span>
-            </div>
-            <div style="display:flex; flex-direction:column; gap:8px; margin-top:8px; font-size:11px;">
-              <div style="padding:8px; background:var(--bg-surface); border-radius:6px; border:1px solid var(--line);">
-                <div style="display:flex; justify-content:space-between; font-weight:600;">
-                  <span>East Coast (Bay of Bengal)</span>
-                  <span id="banStatusEast" class="status success">61 DAYS · APR 15 - JUN 14</span>
-                </div>
-                <p class="muted" style="margin-top:4px; font-size:10px;">WB, Odisha, AP, TN, Puducherry · Pelagic spawning conservation. Mechanized trawlers prohibited.</p>
-              </div>
-              <div style="padding:8px; background:var(--bg-surface); border-radius:6px; border:1px solid var(--line);">
-                <div style="display:flex; justify-content:space-between; font-weight:600;">
-                  <span>West Coast (Arabian Sea)</span>
-                  <span id="banStatusWest" class="status success">61 DAYS · JUN 01 - JUL 31</span>
-                </div>
-                <p class="muted" style="margin-top:4px; font-size:10px;">Kerala, Karnataka, Goa, Maharashtra, Gujarat · Monsoon breeding closure. Artisanal motors &lt;10HP allowed.</p>
-              </div>
-            </div>
-          </section>
-        </section>
-
 
         <!-- TAB 6 · CHANGE DETECTION WORKSTATION -->
         <section id="changeWindow" class="window-pane hidden" hidden>

@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "service"))
 from fastapi import Depends, FastAPI  # noqa: E402
 from starlette.testclient import TestClient  # noqa: E402
 
-from jpss_live import api, maritime_lights  # noqa: E402
+from jpss_live import api  # noqa: E402
 
 
 def test_heavy_slot_caps_concurrency(monkeypatch=None):
@@ -78,17 +78,6 @@ def test_finished_jobs_are_pruned_running_kept():
     jobs["live"] = api.DownloadJob(status="running")
     api._prune_finished_jobs(jobs, lock, keep=5)
     assert "live" in jobs and len(jobs) == 6 and "done49" in jobs and "done0" not in jobs
-
-
-def test_maritime_cache_is_bounded():
-    maritime_lights._cache.clear()
-    for i in range(maritime_lights._CACHE_MAX * 3):
-        maritime_lights._cache[(i,)] = {}
-        while len(maritime_lights._cache) > maritime_lights._CACHE_MAX:
-            maritime_lights._cache.pop(next(iter(maritime_lights._cache)))
-    assert len(maritime_lights._cache) == maritime_lights._CACHE_MAX
-
-
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

@@ -71,7 +71,7 @@ function loadIndiaBoundary() {
 
 function showWindow(windowId, updateUrl = true) {
   const validIds = [
-    "layersWindow", "analysisWindow", "changeWindow", "downloadWindow", "maritimeWindow"
+    "layersWindow", "analysisWindow", "changeWindow", "downloadWindow"
     // "economicBoomWindow" (commented out for now per user request)
     // "rgbWindow" (commented out per user request)
   ];
@@ -93,7 +93,6 @@ function showWindow(windowId, updateUrl = true) {
     layersWindow: "MAP LAYERS",
     downloadWindow: "DATA HUB",
     analysisWindow: "INTENSITY & RADIANCE",
-    maritimeWindow: "MARITIME INTELLIGENCE",
     changeWindow: "CHANGE DETECTION & MONITORING",
     economicBoomWindow: "ECONOMIC BOOM · ASIA"
     // rgbWindow: "RGB TEMPORAL COMPOSITE",
@@ -117,7 +116,6 @@ function showWindow(windowId, updateUrl = true) {
       downloadWindow: "download",
       analysisWindow: "intensity",
       economicBoomWindow: "economic",
-      maritimeWindow: "maritime",
       changeWindow: "change"
       // rgbWindow: "rgb"
     };
@@ -125,7 +123,6 @@ function showWindow(windowId, updateUrl = true) {
   }
 
   // Trigger lazy loading of newly opened tab data
-  if (validId === "maritimeWindow") initMaritimeModule();
   if (validId === "economicBoomWindow" && window.economicBoom) window.economicBoom.onShow();
   else if (window.economicBoom) window.economicBoom.onHide();
   // if (validId === "rgbWindow" && window.rgbComposite) window.rgbComposite.onShow();
@@ -178,7 +175,6 @@ function hashToWindowId(hash) {
     download: "downloadWindow",
     intensity: "analysisWindow",
     economic: "economicBoomWindow",
-    maritime: "maritimeWindow",
     change: "changeWindow"
     // rgb: "rgbWindow"
   };
@@ -6298,9 +6294,6 @@ function updateActiveLayersCount() {
     if (filterMasks?.cloud && map.hasLayer(filterMasks.cloud)) count++;
     if (filterMasks?.quality && map.hasLayer(filterMasks.quality)) count++;
   }
-  if (worldMapState.eezLayer && map.hasLayer(worldMapState.eezLayer)) count++;
-  if (worldMapState.oilRigsLayer && map.hasLayer(worldMapState.oilRigsLayer)) count++;
-  if (worldMapState.aisLayer && map.hasLayer(worldMapState.aisLayer)) count++;
 
   const badge = $("panelActiveLayersCount");
   if (badge) badge.textContent = `${count} ACTIVE LAYER${count === 1 ? "" : "S"}`;
@@ -6390,9 +6383,6 @@ function syncLeftPanelLayers() {
   const qaOn = Boolean($("panelMaskQuality")?.checked);
   $("panelMaskQuality")?.closest(".layer-item-card")?.classList.toggle("is-hidden", !qaOn);
 
-  if ($("panelLayerEez")) $("panelLayerEez").checked = Boolean(worldMapState.eezLayer && map.hasLayer(worldMapState.eezLayer));
-  if ($("panelLayerOilRigs")) $("panelLayerOilRigs").checked = Boolean(worldMapState.oilRigsLayer && map.hasLayer(worldMapState.oilRigsLayer));
-  if ($("panelLayerVbd")) $("panelLayerVbd").checked = Boolean(worldMapState.aisLayer && map.hasLayer(worldMapState.aisLayer));
 
   updateActiveLayersCount();
 }
@@ -7189,35 +7179,6 @@ function initLeftPanelLayers() {
     else map.removeLayer(worldMapState.indiaLayer);
   });
 
-  $("panelLayerEez")?.addEventListener("change", (e) => {
-    if (!worldMapState.eezLayer) {
-      if (e.target.checked) initMaritimeModule();
-      return;
-    }
-    if (e.target.checked) worldMapState.eezLayer.addTo(map);
-    else map.removeLayer(worldMapState.eezLayer);
-  });
-
-  $("panelLayerOilRigs")?.addEventListener("change", (e) => {
-    if (!worldMapState.oilRigsLayer) {
-      if (e.target.checked) initMaritimeModule();
-      return;
-    }
-    if (e.target.checked) worldMapState.oilRigsLayer.addTo(map);
-    else map.removeLayer(worldMapState.oilRigsLayer);
-  });
-
-  $("panelLayerVbd")?.addEventListener("change", (e) => {
-    // "Live vessels" layer (AISStream)
-    if (!worldMapState.aisLayer) {
-      if (e.target.checked) initMaritimeModule();
-      return;
-    }
-    if ($("aisShowOnMap")) $("aisShowOnMap").checked = e.target.checked;
-    if (e.target.checked) worldMapState.aisLayer.addTo(map);
-    else map.removeLayer(worldMapState.aisLayer);
-  });
-
   map.on("overlayadd overlayremove baselayerchange", syncLeftPanelLayers);
   syncLeftPanelLayers();
 }
@@ -7778,242 +7739,6 @@ if ($("analysisStatus")) analysisObserver.observe($("analysisStatus"), { childLi
 // ============================================================================
 // VIIRS Master Specification Modules (Maritime, Timeseries, Change, Outages, Flares, Electrification, QA)
 // ============================================================================
-
-let maritimeInitialized = false;
-async function initMaritimeModule() {
-  if (maritimeInitialized) return;
-  maritimeInitialized = true;
-  const map = worldMapState?.map;
-
-  // 1. EEZ Boundaries (Marine Regions GeoPackage)
-  try {
-    const eezRes = await fetch("/api/v1/maritime/eez");
-    const eezData = await eezRes.json();
-    if (eezData.india_eez_total_km2 && $("statEezArea")) {
-      $("statEezArea").textContent = Number(eezData.india_eez_total_km2).toLocaleString();
-    }
-    if (map && !worldMapState.eezLayer) {
-      const geoRes = await fetch("/assets/eez_south_asia.geojson");
-      const geoData = await geoRes.json();
-      const colors = { IND: "#38bdf8", PAK: "#fb923c", LKA: "#facc15", BGD: "#2dd4bf", MDV: "#a78bfa", MMR: "#f472b6" };
-      worldMapState.eezLayer = window.L.geoJSON(geoData, {
-        style: (feature) => {
-          const iso = feature.properties.ISO_SOV1 || "IND";
-          const color = colors[iso] || "#38bdf8";
-          return { color: color, weight: 1.5, dashArray: "4, 4", fillColor: color, fillOpacity: iso === "IND" ? 0.08 : 0.04 };
-        },
-        onEachFeature: (feature, layer) => {
-          const p = feature.properties;
-          layer.bindTooltip(`<strong>${esc(p.GEONAME || "EEZ")}</strong><br>${esc(p.SOVEREIGN1)} · ${Number(p.AREA_KM2 || 0).toLocaleString()} km²`, { sticky: true });
-          layer.bindPopup(`<div style="font-family:var(--font-mono); font-size:11px;">
-            <strong style="color:var(--gold); font-size:12px;">🌊 ${esc(p.GEONAME || "EEZ")}</strong><hr style="border:0; border-top:1px solid var(--border-mid); margin:4px 0;">
-            <div><strong>Sovereign:</strong> ${esc(p.SOVEREIGN1)} (${esc(p.ISO_SOV1)})</div>
-            <div><strong>Jurisdiction:</strong> ${esc(p.POL_TYPE || "200NM")}</div>
-            <div><strong>Sovereign Area:</strong> ${Number(p.AREA_KM2 || 0).toLocaleString()} km²</div>
-          </div>`);
-        }
-      });
-      if ($("panelLayerEez")?.checked) {
-        worldMapState.eezLayer.addTo(map);
-      }
-    }
-  } catch (err) {
-    console.warn("Failed loading EEZ layer:", err);
-  }
-
-  // 2. Offshore Oil Rigs & Platforms Layer
-  try {
-    if (map && !worldMapState.oilRigsLayer) {
-      const rigsRes = await fetch("/assets/india_offshore_rigs.geojson");
-      const rigsData = await rigsRes.json();
-      worldMapState.oilRigsLayer = window.L.geoJSON(rigsData, {
-        pointToLayer: (feature, latlng) => window.L.marker(latlng, {
-          icon: window.L.divIcon({ className: "rig-icon", html: "<span>🛢️</span>", iconSize: [22, 22], iconAnchor: [11, 11] }),
-          keyboard: false
-        }),
-        onEachFeature: (feature, layer) => {
-          const p = feature.properties;
-          layer.bindTooltip(`Platform: ${esc(p.ASSET_NAME || "Rig")}`, { sticky: true });
-          layer.bindPopup(`<div style="font-family:var(--font-mono); font-size:11px;">
-            <strong style="color:var(--gold); font-size:12px;">🏗️ ${esc(p.ASSET_NAME || "Offshore Rig")}</strong><hr style="border:0; border-top:1px solid var(--border-mid); margin:4px 0;">
-            <div><strong>Field/Basin:</strong> ${esc(p.FIELD_NAME || "Offshore Basin")}</div>
-            <div><strong>Coordinates:</strong> ${p.GE_COORD || ""}</div>
-            <div><strong>Status:</strong> Persistent Maritime Light Candidate</div>
-          </div>`);
-        }
-      });
-      if ($("panelLayerOilRigs")?.checked) {
-        worldMapState.oilRigsLayer.addTo(map);
-      }
-    }
-  } catch (err) {
-    console.warn("Failed loading Oil Rigs layer:", err);
-  }
-
-  // 4. Marine Protected Areas (WDPA)
-  try {
-    const mpaRes = await fetch("/api/v1/maritime/mpa");
-    const mpaData = await mpaRes.json();
-    if (mpaData.total_marine_sites && $("statMpaSites")) {
-      $("statMpaSites").textContent = `${mpaData.total_marine_sites} Sites`;
-    }
-    const mpaTbody = $("mpaTableBody");
-    if (mpaTbody && mpaData.top_sites) {
-      mpaTbody.innerHTML = mpaData.top_sites.slice(0, 10).map(s => `<tr>
-        <td><strong>${esc(s.name)}</strong></td>
-        <td>${esc(s.country)}</td>
-        <td>${esc(s.realm)}</td>
-        <td>${Number(s.marine_area_km2).toLocaleString()}</td>
-        <td>${esc(s.status)}</td>
-      </tr>`).join("");
-    }
-  } catch (err) {
-    console.warn("Failed loading WDPA MPA summary:", err);
-  }
-
-  // 5. Fishing Ban Status
-  try {
-    const banRes = await fetch("/api/v1/maritime/fishing-bans");
-    const banData = await banRes.json();
-    if (banData.east_coast && $("banStatusEast")) {
-      $("banStatusEast").textContent = `${banData.east_coast.status} · ${banData.east_coast.period}`;
-      $("banStatusEast").className = `status ${banData.east_coast.status === "ACTIVE" ? "" : "success"}`;
-    }
-    if (banData.west_coast && $("banStatusWest")) {
-      $("banStatusWest").textContent = `${banData.west_coast.status} · ${banData.west_coast.period}`;
-      $("banStatusWest").className = `status ${banData.west_coast.status === "ACTIVE" ? "" : "success"}`;
-    }
-  } catch (err) {
-    console.warn("Failed loading Fishing Ban status:", err);
-  }
-
-  // 6. GFW Live Search Button Handler
-  $("gfwSearchBtn")?.addEventListener("click", async () => {
-    const q = value("gfwSearchInput") || "india";
-    const tbody = $("gfwVesselTableBody");
-    if (tbody) tbody.innerHTML = `<tr><td colspan="5" class="empty">Searching Global Fishing Watch AIS API for "${esc(q)}"…</td></tr>`;
-    try {
-      const res = await fetch(`/api/v1/maritime/vessels?query=${encodeURIComponent(q)}`);
-      const data = await res.json();
-      if (data.vessels && data.vessels.length && tbody) {
-        tbody.innerHTML = data.vessels.map(v => `<tr>
-          <td><strong>${esc(v.shipname)}</strong></td>
-          <td>${esc(v.flag)}</td>
-          <td>${esc(v.ssvid || v.imo || "—")}</td>
-          <td>${v.length_m ? `${Number(v.length_m).toFixed(1)}m` : "—"}</td>
-          <td>${v.max_speed_kn ? `${Number(v.max_speed_kn).toFixed(1)}kn` : "—"}</td>
-        </tr>`).join("");
-      } else if (tbody) {
-        tbody.innerHTML = `<tr><td colspan="5" class="empty">No active vessels found for "${esc(q)}".</td></tr>`;
-      }
-    } catch (err) {
-      if (tbody) tbody.innerHTML = `<tr><td colspan="5" class="empty error">Search failed: ${esc(err.message)}</td></tr>`;
-    }
-  });
-
-  // 6b. Live AIS (AISStream) - table + map markers, polled while the Maritime tab is open
-  const AIS_COLORS = { fishing: "#22c55e", cargo: "#38bdf8", tanker: "#f97316", passenger: "#a78bfa", tug: "#eab308", other: "#94a3b8", unknown: "#64748b" };
-  if ($("aisLegend")) $("aisLegend").innerHTML = `<span><span style="filter:drop-shadow(0 0 4px var(--green-ok))">🚢</span> live ship (pulsing green)</span><span>🎣 fishing vessel</span>`;
-  async function loadAisLive() {
-    const badge = $("aisStatusBadge");
-    try {
-      const res = await fetch("/api/v1/maritime/ais-live");
-      const d = await res.json();
-      if (d.status === "error" && !d.vessels) throw new Error(d.message || "AIS unavailable");
-      if (badge) { badge.textContent = d.status === "success" ? `LIVE · ${d.total}` : "RECONNECTING"; badge.className = d.status === "success" ? "status success" : "status"; }
-      if ($("statAisTotal")) $("statAisTotal").textContent = String(d.total);
-      if ($("statAisFishing")) $("statAisFishing").textContent = String((d.counts || {}).fishing || 0);
-      if ($("aisSummary")) $("aisSummary").textContent = Object.entries(d.counts || {}).map(([k, n]) => `${k} ${n}`).join(" · ");
-      const rows = d.vessels || [];
-      if ($("aisTableBody")) $("aisTableBody").innerHTML = rows.length ? rows.slice(0, 60).map(v => `<tr>
-        <td><strong>${esc(v.name)}</strong><br><small class="muted">${v.mmsi}</small></td>
-        <td><span style="color:${AIS_COLORS[v.class] || "#94a3b8"}">● ${esc(v.class)}</span></td>
-        <td>${v.lat.toFixed(2)}, ${v.lon.toFixed(2)}</td>
-        <td>${v.sog != null ? Number(v.sog).toFixed(1) + " kn" : "—"}</td>
-        <td>${v.age_s < 90 ? v.age_s + "s" : Math.round(v.age_s / 60) + "m"}</td></tr>`).join("")
-        : `<tr><td colspan="5" class="empty">No reports yet - open-ocean coverage is sparse; this fills in over a few minutes.</td></tr>`;
-      if (map) {
-        if (!worldMapState.aisLayer) worldMapState.aisLayer = window.L.layerGroup();
-        worldMapState.aisLayer.clearLayers();
-        rows.slice(0, 500).forEach(v => window.L.marker([v.lat, v.lon], {
-            icon: window.L.divIcon({ className: "ais-ship-icon", html: `<span class="ais-ship-ring"></span><span class="ais-ship-emoji">${v.class === "fishing" ? "🎣" : "🚢"}</span>`, iconSize: [26, 26], iconAnchor: [13, 13] }),
-            keyboard: false, riseOnHover: true })
-          .bindPopup(`<b>${esc(v.name)}</b><br>MMSI ${v.mmsi} · ${esc(v.class)}${v.length_m ? ` · ${v.length_m} m` : ""}<br>${v.sog != null ? Number(v.sog).toFixed(1) : "—"} kn · course ${v.cog != null ? Math.round(v.cog) + "°" : "—"}${v.destination ? `<br>To: ${esc(v.destination)}` : ""}<br><small>${v.age_s}s ago · AISStream</small>`)
-          .addTo(worldMapState.aisLayer));
-        const show = ($("aisShowOnMap")?.checked !== false) && ($("panelLayerVbd")?.checked !== false);
-        if (show && !map.hasLayer(worldMapState.aisLayer)) worldMapState.aisLayer.addTo(map);
-        if (!show && map.hasLayer(worldMapState.aisLayer)) map.removeLayer(worldMapState.aisLayer);
-      }
-    } catch (err) {
-      if (badge) { badge.textContent = "UNAVAILABLE"; badge.className = "status"; }
-      if ($("aisTableBody")) $("aisTableBody").innerHTML = `<tr><td colspan="5" class="empty error">${esc(err.message)}</td></tr>`;
-    }
-  }
-  loadAisLive();
-  setInterval(() => { if (!$("maritimeWindow")?.hidden) loadAisLive(); }, 20000);
-  $("aisRefreshBtn")?.addEventListener("click", loadAisLive);
-  $("aisShowOnMap")?.addEventListener("change", loadAisLive);
-
-  // 6c. Maritime lights vs AIS (DNB x logged AIS positions)
-  const LIT_COLORS = { platform: "#fbbf24", ais: "#22c55e", no_ais: "#ec4899", unknown: "#64748b" };
-  const LIT_LABELS = { platform: "Listed rig", ais: "AIS nearby", no_ais: "No AIS nearby", unknown: "No AIS log (unknown)" };
-  async function loadLitVsAis() {
-    const date = $("litAisDate")?.value;
-    if (!date) return;
-    const badge = $("litAisBadge");
-    if (badge) { badge.textContent = "LOADING…"; badge.className = "status"; }
-    try {
-      const res = await fetch(`/api/v1/maritime/lit-vs-ais?date=${encodeURIComponent(date)}`);
-      const d = await res.json();
-      if (d.status !== "success") throw new Error(d.message || d.detail || "Unavailable");
-      if (badge) { badge.textContent = d.ais_available ? `${d.total} LIT · AIS ${d.ais_vessels} ships` : `${d.total} LIT · NO AIS LOG`; badge.className = d.ais_available ? "status success" : "status"; }
-      $("litAisSummary").innerHTML = Object.entries(d.counts).filter(([, n]) => n).map(([k, n]) => `<span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${LIT_COLORS[k]};margin-right:4px;"></i>${LIT_LABELS[k]} <strong>${n}</strong></span>`).join("");
-      $("litAisNote").textContent = d.note;
-      $("litAisTable").innerHTML = d.candidates.slice(0, 80).map(c => `<tr><td>${c.lat.toFixed(3)}, ${c.lon.toFixed(3)}</td><td>${c.radiance.toLocaleString()}</td><td><span style="color:${LIT_COLORS[c.class]}">● ${LIT_LABELS[c.class]}</span></td></tr>`).join("") || `<tr><td colspan="3" class="empty">No lit spots at sea.</td></tr>`;
-      if (map) {
-        if (!worldMapState.litAisLayer) worldMapState.litAisLayer = window.L.layerGroup();
-        worldMapState.litAisLayer.clearLayers();
-        d.candidates.forEach(c => window.L.circleMarker([c.lat, c.lon], { radius: 5, color: "#fff", weight: 1, fillColor: LIT_COLORS[c.class], fillOpacity: 0.9 })
-          .bindPopup(`<b>${LIT_LABELS[c.class]}</b><br>${c.radiance.toLocaleString()} nW/cm²/sr<br>${c.lat.toFixed(3)}°N, ${c.lon.toFixed(3)}°E<br><small>${esc(date)} · DNB × AIS</small>`)
-          .addTo(worldMapState.litAisLayer));
-        const on = $("litAisShow")?.checked !== false;
-        if (on && !map.hasLayer(worldMapState.litAisLayer)) worldMapState.litAisLayer.addTo(map);
-        if (!on && map.hasLayer(worldMapState.litAisLayer)) map.removeLayer(worldMapState.litAisLayer);
-      }
-    } catch (err) {
-      if (badge) { badge.textContent = "UNAVAILABLE"; badge.className = "status"; }
-      if ($("litAisTable")) $("litAisTable").innerHTML = `<tr><td colspan="3" class="empty error">${esc(err.message)}</td></tr>`;
-    }
-  }
-  try {
-    const dres = await fetchOnce("/api/v1/intensity/dates");
-    const dd = await dres.json();
-    const sel = $("litAisDate");
-    if (sel && dd.available_dates) {
-      sel.innerHTML = dd.available_dates.map(x => `<option value="${x.date}">${x.date}</option>`).join("");
-      sel.addEventListener("change", loadLitVsAis);
-      $("litAisShow")?.addEventListener("change", loadLitVsAis);
-      loadLitVsAis();
-    }
-  } catch (err) { console.warn("Lit-vs-AIS dates unavailable:", err); }
-
-  // 7. Focus EEZ Button Handler
-  $("btnFocusEez")?.addEventListener("click", () => {
-    if (!worldMapState.map) return;
-    const val = value("eezSelect");
-    const targets = {
-      all: [[4, 65], [26, 96]],
-      ind_mainland: [[6, 68], [24, 88]],
-      ind_andaman: [[6, 91], [14, 95]],
-      pakistan: [[20, 61], [25, 69]],
-      srilanka: [[4, 78], [11, 83]],
-      bangladesh: [[19, 88], [22, 92]],
-      maldives: [[-1, 71], [8, 75]]
-    };
-    const bounds = targets[val] || targets.all;
-    worldMapState.map.fitBounds(bounds, { padding: [20, 20], maxZoom: 7 });
-  });
-}
 
 /* ===== Preprocessing rejection masks: cloud (light blue) + quality (red), per selected night ===== */
 const filterMasks = { cloud: null, quality: null, date: null, cloudOpacity: 0.85, qualityOpacity: 0.85 };

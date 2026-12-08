@@ -35,7 +35,7 @@ def main():
     ap.add_argument("--max-growth-mb", type=float, default=150.0, help="allowed RSS growth between round 2 and the last round")
     a = ap.parse_args()
     box = {"geometry": {"type": "Polygon", "coordinates": [[[77.2, 28.6], [77.38, 28.6], [77.38, 28.78], [77.2, 28.78], [77.2, 28.6]]]}}
-    paths = ["/table", "/analysis/map", "/analysis/summary", "/api/v1/maritime/mpa", "/api/download/status"]
+    paths = ["/table", "/analysis/map", "/analysis/summary", "/api/download/status"]
     series = []
     for r in range(a.rounds):
         for p in paths:
