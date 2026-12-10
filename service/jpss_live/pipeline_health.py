@@ -308,9 +308,9 @@ def _run_now() -> dict[str, Any]:
     """Is a daily cycle executing right now (and in which step)? Read from the scheduler object in this server."""
     try:
         from .auto_pipeline import auto_pipeline_manager as m
-        return {"running": bool(m.running), "stage": str(m.current_stage or "")}
+        return {"running": bool(m.running), "stage": str(m.current_stage or ""), "detail": (m.stage_detail() or {}).get("text", "")}
     except Exception:  # noqa: BLE001
-        return {"running": False, "stage": ""}
+        return {"running": False, "stage": "", "detail": ""}
 
 
 def snapshot(night: Optional[str] = None, refresh: bool = False) -> dict[str, Any]:

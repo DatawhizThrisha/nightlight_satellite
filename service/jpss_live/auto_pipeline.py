@@ -95,6 +95,7 @@ def _full_processing_on() -> bool:
     return os.environ.get("JPSS_ALLOW_PROCESS_NEW_DATA") == "1" or _fotress_process_after_download()
 
 
+STEP_LINE_RE = re.compile(r"^\[step (\d+)/(\d+)\]\s+\d\d:\d\d:\d\d\s+(.*)$")   # "[step 3/6] 12:45:43 preprocessing + gridding [...]" printed by tools/process_new_data.py
 HEARTBEAT_SECONDS = 300   # heartbeat line in the log while a stage is silent
 
 
@@ -186,6 +187,7 @@ class AutoPipelineManager:
         self._stop_event = threading.Event()
         self.running: bool = False
         self.current_stage: str = "IDLE"
+        self._step_info: dict[str, Any] = {}        # live detail of the running stage for the dashboard: step n/total + text, attempt, last output time
         self.logs: list[str] = []
         self.max_logs: int = 2000
         self.current_process: subprocess.Popen | None = None
@@ -298,6 +300,23 @@ class AutoPipelineManager:
         except Exception:
             pass
 
+    def stage_detail(self) -> dict[str, Any]:
+        """What the running stage is doing right now (empty when idle): attempt, step n/total, how long since it printed anything."""
+        si = dict(self._step_info)
+        if not self.running or not si:
+            return {}
+        now = time.time()
+        parts: list[str] = []
+        if si.get("attempts", 1) > 1 and si.get("attempt", 1) > 1:
+            parts.append(f"attempt {si['attempt']}/{si['attempts']} (an earlier attempt failed)")
+        if si.get("step"):
+            parts.append(f"step {si['step']}/{si['steps']}: {si.get('step_text', '')}"[:120])
+        quiet_min = int((now - si["last_output_at"]) // 60) if si.get("last_output_at") else None
+        if quiet_min is not None and quiet_min >= 5:
+            parts.append(f"no output for {quiet_min} min (long step, still working)")
+        return {**{k: v for k, v in si.items() if k in ("stage", "attempt", "attempts", "step", "steps", "step_text")},
+                "started_at": si.get("started_at"), "last_output_at": si.get("last_output_at"), "text": " · ".join(parts)}
+
     def get_status(self) -> dict[str, Any]:
         cfg = self._load_config()
         retention_summary = nas_retention_manager.get_summary()
@@ -313,6 +332,7 @@ class AutoPipelineManager:
             "enabled": bool(cfg.get("enabled", True)),
             "running": self.running,
             "current_stage": self.current_stage,
+            "stage_detail": self.stage_detail(),
             "schedule": f"Daily at {sched_hour:02d}:00 IST",
             "next_run_at": next_run.isoformat(),
             "last_run_at": cfg.get("last_run_at"),
@@ -650,6 +670,11 @@ class AutoPipelineManager:
                             if out_s:
                                 self.log(f"[{prefix}] {out_s}")
                                 last_emit = time.monotonic()
+                            if s:
+                                self._step_info["last_output_at"] = time.time()
+                                m_step = STEP_LINE_RE.match(s)
+                                if m_step:
+                                    self._step_info.update(step=int(m_step.group(1)), steps=int(m_step.group(2)), step_text=m_step.group(3).strip(), step_at=time.time())
                         if time.monotonic() - last_emit >= HEARTBEAT_SECONDS:   # a long step (e.g. the NAS rescan) prints nothing for a long time: say it is alive, not stuck
                             self.log(f"[{prefix}] still running (PID {pid}, {int((time.monotonic() - started_mono) // 60)} min elapsed, no new output yet)")
                             last_emit = time.monotonic()
@@ -762,6 +787,7 @@ class AutoPipelineManager:
                 raise _StoppedByUser()
             active_run["current_stage"] = stage_name
             self._save_active_run(active_run)
+            self._step_info = {"stage": stage_name, "attempt": attempt, "attempts": attempts, "started_at": time.time()}   # the dashboard shows attempt n/N and the step in it
             try:
                 res = fn()
                 if self._stop_event.is_set():
@@ -846,6 +872,7 @@ class AutoPipelineManager:
                     self._save_active_run(active_run)
                     self.log(f"Starting Daily Ingestion Cycle for target date: {date_to_run}")
                     self._mark_attempt(date_to_run)
+                    self._update_config(lambda c: c.__setitem__("last_status", f"RUNNING: night {date_to_run}"))   # not the previous run's old STOPPED/ERROR text
                     recovery_info = {}
 
                 completed = list(active_run.get("completed_stages") or [])

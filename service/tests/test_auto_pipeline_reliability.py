@@ -530,3 +530,42 @@ def test_config_audit_names_a_foreign_writer_and_an_unreadable_file_is_never_ove
     mgr.config_path.write_text("{ not json")                           # corrupt / unreadable
     mgr._update_config(lambda c: c.__setitem__("enabled", False))
     assert mgr.config_path.read_text() == "{ not json"                  # left alone, not replaced by defaults
+
+
+def test_make_web_pngs_rebuilds_missing_web_copy_skips_halved_and_survives_a_flaky_rename(tmp_path, monkeypatch):
+    from PIL import Image
+    import os as _os
+    import make_web_pngs as web
+
+    root = tmp_path / "outputs"
+    bright, full = root / "pngs_bright", root / "pngs_bright_full"
+    bright.mkdir(parents=True); full.mkdir(parents=True)
+    monkeypatch.setattr(web, "ROOT", root)
+    monkeypatch.setattr(web, "FULL_MIN_WIDTH", 64)
+    monkeypatch.setattr(web.time, "sleep", lambda s: None)
+
+    def img(path, w, h):
+        Image.new("RGBA", (w, h), (255, 200, 0, 255)).save(path)
+
+    img(full / "2026-12-09.png", 128, 64)            # original only: its web copy went missing (the real 2026-12-09 case)
+    img(bright / "2026-12-10.png", 128, 64)          # freshly rendered full-size night
+    img(bright / "2026-12-08.png", 32, 16)           # already halved: must not be touched
+    img(full / "2026-12-08.png", 128, 64)
+    before = (bright / "2026-12-08.png").stat().st_mtime_ns
+    (bright / "2026-12-07.123.tmp.png").write_bytes(b"x"); _os.utime(bright / "2026-12-07.123.tmp.png", (1, 1))   # stale leftover
+
+    real_replace, calls = _os.replace, {"n": 0}
+    def flaky(src, dst):
+        calls["n"] += 1
+        if calls["n"] <= 2:
+            raise FileNotFoundError(2, "transient CIFS rename failure")
+        return real_replace(src, dst)
+    monkeypatch.setattr(web.os, "replace", flaky)
+
+    web.run(bright)
+
+    assert Image.open(bright / "2026-12-09.png").size == (64, 32)     # rebuilt from _full
+    assert Image.open(bright / "2026-12-10.png").size == (64, 32)     # halved, original now kept in _full
+    assert (full / "2026-12-10.png").exists()
+    assert (bright / "2026-12-08.png").stat().st_mtime_ns == before   # skipped
+    assert not list(bright.glob("*.tmp.png")) and not list(full.glob("*.tmp.png"))

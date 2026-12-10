@@ -88,8 +88,13 @@ def render(layer, rgb, alpha, path):
     rgba[layer, 0], rgba[layer, 1], rgba[layer, 2], rgba[layer, 3] = rgb[0], rgb[1], rgb[2], alpha
     merc = warp_to_mercator(rgba)
     path.parent.mkdir(parents=True, exist_ok=True)
-    Image.fromarray(merc, "RGBA").quantize(colors=16, method=Image.FASTOCTREE, dither=Image.NONE).save(path.with_suffix(".tmp.png"), "PNG", optimize=True)
-    path.with_suffix(".tmp.png").replace(path)
+    from make_web_pngs import safe_replace, tmp_name
+    tmp = tmp_name(path)
+    Image.fromarray(merc, "RGBA").quantize(colors=16, method=Image.FASTOCTREE, dither=Image.NONE).save(tmp, "PNG", optimize=True)
+    try:
+        safe_replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
 
 
 def build_date(date, manifest):

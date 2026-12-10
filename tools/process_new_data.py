@@ -67,11 +67,17 @@ def main():
     if ckpt_path and not dry and ckpt.get("dates") and args and ckpt.get("dates") != sorted(args):
         ckpt = {}
 
-    step(1, "rescanning raw archive")
-    from viirs_india.manifest import scan_raw_archive
-    manifest = scan_raw_archive(cfg)
     mpath = ROOT / "data/manifest.csv"
-    if not dry:
+    resume_scan = bool(ckpt.get("step3_done")) and mpath.is_file() and not dry
+    if resume_scan:   # resuming after step 3: the manifest was rescanned by this very run (a NAS rescan takes 20-30 min) - reuse it
+        step(1, "rescanning raw archive (resuming: reusing the manifest of the interrupted run)")
+        manifest = pd.read_csv(mpath)
+        manifest["date"] = manifest["date"].astype(str)
+    else:
+        step(1, "rescanning raw archive")
+        from viirs_india.manifest import scan_raw_archive
+        manifest = scan_raw_archive(cfg)
+    if not dry and not resume_scan:
         if mpath.exists():
             shutil.copy2(mpath, mpath.with_name(f"manifest.csv.bak_{time.strftime('%Y%m%d_%H%M%S')}"))
         manifest.to_csv(mpath, index=False)
@@ -127,7 +133,8 @@ def main():
     else:
         step(3, f"preprocessing + gridding {dates} (already completed, skipping)")
 
-    if not ckpt.get("step4_done"):
+    missing_bright = [d for d in dates if not (ROOT / "outputs/pngs_bright" / f"{d}.png").exists() and not (ROOT / "outputs/pngs_bright_full" / f"{d}.png").exists()]
+    if not ckpt.get("step4_done") or missing_bright:     # also re-render a night whose PNG got lost after the step finished
         step(4, "bright night-light PNGs")
         from jpss_live.dnb_render import render_dnb_png
         for d in dates:

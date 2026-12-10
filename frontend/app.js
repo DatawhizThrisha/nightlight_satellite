@@ -9827,7 +9827,8 @@ function renderAutoPipelineUI(data) {
   else if (!data.running && data.pending_target_date && data.retry_at_ist) {
     stage = `Waiting for NASA · night ${fmtNight(data.pending_target_date)}, retry ${fmtTime(new Date(data.retry_at_ist))} IST`;
   }
-  set("autoPipelineStage", stage);
+  const sd = data.running && data.stage_detail && data.stage_detail.text;
+  set("autoPipelineStage", sd ? `${stage} · ${sd}` : stage);
 
   set("autoPipelineSchedule", data.schedule ? data.schedule.replace(/^Daily at /, "Daily, ") : "Daily, 06:00 IST");
 
@@ -9848,7 +9849,7 @@ function renderAutoPipelineUI(data) {
 
   // last result in words (SUCCESS / WARNING: ... / ERROR: ... / PARTIAL: ... / WAITING: ...)
   const st = String(data.last_status || "");
-  const kind = /^SUCCESS/i.test(st) ? "Completed" : /^WARNING/i.test(st) ? "Completed with warnings" : /^ERROR/i.test(st) ? "Failed" : /^(PARTIAL|WAITING)/i.test(st) ? "Waiting for NASA data" : (st || "—");
+  const kind = /^RUNNING/i.test(st) ? "Running now" : /^SUCCESS/i.test(st) ? "Completed" : /^WARNING/i.test(st) ? "Completed with warnings" : /^ERROR/i.test(st) ? "Failed" : /^(PARTIAL|WAITING)/i.test(st) ? "Waiting for NASA data" : (st || "—");
   const resEl = document.getElementById("autoPipelineLastResult");
   if (resEl) {
     resEl.textContent = data.last_run_at ? `${kind} · ${fmtDay(new Date(data.last_run_at))}, ${fmtTime(new Date(data.last_run_at))} IST` : kind;
