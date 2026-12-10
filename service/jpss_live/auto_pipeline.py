@@ -18,6 +18,7 @@ import signal
 import subprocess
 import sys
 import threading
+import traceback
 import time
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -94,6 +95,9 @@ def _full_processing_on() -> bool:
     return os.environ.get("JPSS_ALLOW_PROCESS_NEW_DATA") == "1" or _fotress_process_after_download()
 
 
+HEARTBEAT_SECONDS = 300   # heartbeat line in the log while a stage is silent
+
+
 def _raw_files(kind: str, date_str: str) -> list[Path]:
     out: list[Path] = []
     for sat in SATS:
@@ -141,18 +145,26 @@ def night_needs_processing(date_str: str, state: dict[str, Any] | None = None) -
         if pa and newest_raw <= datetime.fromisoformat(pa).timestamp():
             return False, "processed already, the processor produced no raster (nothing usable)"
         return True, "no nightly raster yet"
-    oldest_tif = min(f.stat().st_mtime for f in tifs)
-    if newest_raw > oldest_tif + 60:
-        late_non_cloud = any(f.stat().st_mtime > oldest_tif + 60 for k in ("dnb", "geo") for f in _raw_files(k, date_str))
-        if not late_non_cloud:                              # only cloud masks arrived: re-process ONCE, when (nearly) all are in, not at every arrival
-            h = night_health(date_str)
-            age_days = (now_ist().date() - date.fromisoformat(date_str)).days
-            nrt_left = len(_nrt_cloud_files(date_str))
-            if h["short_cld"] and age_days < CLOUD_UPDATE_DAYS:
-                return False, f"cloud masks still arriving ({h['n_cld']} of {h['n_dnb']}): the night is updated when 90% are in"
-            if nrt_left and age_days < CLOUD_UPDATE_DAYS:
-                return False, f"{nrt_left} near-real-time cloud masks are still to be replaced by the standard ones: the night is updated when they all are"
-        return True, "raw files newer than the nightly raster (late NASA files)"
+    # Late DNB / geolocation granules are detected by COUNT against what the last processing used, NOT by file modification times: the downloader re-verifies (and on the NAS
+    # re-touches) files that are already there, so mtimes made every finished night look "late" and it was fully re-processed (--force) again and again.
+    base_dnb, base_geo = state.get("processed_n_dnb"), state.get("processed_n_geo")
+    if base_dnb is not None and base_geo is not None:
+        h_now = night_health(date_str)
+        if h_now["n_dnb"] > int(base_dnb) or h_now["n_geo"] > int(base_geo):
+            return True, f"new DNB/geolocation granules arrived since last processing (DNB {base_dnb} -> {h_now['n_dnb']}, geo {base_geo} -> {h_now['n_geo']})"
+    else:   # no baseline recorded yet (night processed before it existed): the old modification-time rule, once; _mark_done then records the baseline
+        oldest_tif = min(f.stat().st_mtime for f in tifs)
+        if newest_raw > oldest_tif + 60:
+            late_non_cloud = any(f.stat().st_mtime > oldest_tif + 60 for k in ("dnb", "geo") for f in _raw_files(k, date_str))
+            if not late_non_cloud:                              # only cloud masks arrived: re-process ONCE, when (nearly) all are in, not at every arrival
+                h = night_health(date_str)
+                age_days = (now_ist().date() - date.fromisoformat(date_str)).days
+                nrt_left = len(_nrt_cloud_files(date_str))
+                if h["short_cld"] and age_days < CLOUD_UPDATE_DAYS:
+                    return False, f"cloud masks still arriving ({h['n_cld']} of {h['n_dnb']}): the night is updated when 90% are in"
+                if nrt_left and age_days < CLOUD_UPDATE_DAYS:
+                    return False, f"{nrt_left} near-real-time cloud masks are still to be replaced by the standard ones: the night is updated when they all are"
+            return True, "raw files newer than the nightly raster (late NASA files)"
     if state.get("processed_n_cld") is not None:
         h = night_health(date_str)
         age_days = (now_ist().date() - date.fromisoformat(date_str)).days
@@ -169,6 +181,8 @@ class AutoPipelineManager:
         self.log_path = PROJECT_ROOT / "data" / "auto_pipeline.log"
         self._lock = threading.Lock()
         self._cfg_lock = threading.RLock()
+        self._last_written: tuple[bool, int] | None = None   # (enabled, mtime_ns) of the last config file THIS process wrote: used to spot another writer (CONFIG-AUDIT)
+        self._load_failed = False                              # the last config read failed: never save defaults over the real file
         self._stop_event = threading.Event()
         self.running: bool = False
         self.current_stage: str = "IDLE"
@@ -201,12 +215,31 @@ class AutoPipelineManager:
                 "retention_threshold_days": 90,
             })
 
+    def _audit_foreign_write(self, cfg: dict[str, Any]) -> None:
+        """CONFIG-AUDIT: the config file changed although this process did not write it, and `enabled` flipped -> some other process/machine writes it. Logged once per change."""
+        last = self._last_written
+        if last is None:
+            return
+        try:
+            st = self.config_path.stat()
+        except OSError:
+            return
+        if st.st_mtime_ns != last[1] and bool(cfg.get("enabled")) != last[0]:
+            self.log(f"[CONFIG-AUDIT] `enabled` was changed {last[0]} -> {bool(cfg.get('enabled'))} in the config file by ANOTHER writer, not by this process "
+                     f"(this process wrote it at {datetime.fromtimestamp(last[1] / 1e9).strftime('%H:%M:%S')}, file now modified {datetime.fromtimestamp(st.st_mtime_ns / 1e9).strftime('%H:%M:%S.%f')[:-3]}, "
+                     f"file owner uid {st.st_uid}, this process pid {os.getpid()}, last_status={cfg.get('last_status')!r}, last_run_at={cfg.get('last_run_at')!r}).")
+            self._last_written = (bool(cfg.get("enabled")), st.st_mtime_ns)
+
     def _load_config(self) -> dict[str, Any]:
         with self._cfg_lock:
             try:
                 if self.config_path.is_file():
-                    return json.loads(self.config_path.read_text(encoding="utf-8"))
+                    cfg = json.loads(self.config_path.read_text(encoding="utf-8"))
+                    self._load_failed = False
+                    self._audit_foreign_write(cfg)
+                    return cfg
             except Exception as e:
+                self._load_failed = True                       # _update_config will not save the defaults below over the real file
                 LOGGER.warning("Could not read auto pipeline config: %s", e)
             return {
                 "enabled": False,
@@ -224,15 +257,29 @@ class AutoPipelineManager:
         with self._cfg_lock:
             try:
                 self.config_path.parent.mkdir(parents=True, exist_ok=True)
+                try:
+                    on_disk = bool(json.loads(self.config_path.read_text(encoding="utf-8")).get("enabled")) if self.config_path.is_file() else None
+                except Exception:
+                    on_disk = None
+                if on_disk is not None and on_disk != bool(cfg.get("enabled")):
+                    frames = " <- ".join(f"{Path(f.filename).name}:{f.lineno}:{f.name}" for f in reversed(traceback.extract_stack(limit=7)[:-1]))
+                    self.log(f"[CONFIG-AUDIT] `enabled` {on_disk} -> {bool(cfg.get('enabled'))} written by pid {os.getpid()}, thread {threading.current_thread().name}: {frames}")
                 tmp = self.config_path.with_suffix(".tmp")
                 tmp.write_text(json.dumps(cfg, indent=2), encoding="utf-8")
                 os.replace(tmp, self.config_path)
+                try:
+                    self._last_written = (bool(cfg.get("enabled")), self.config_path.stat().st_mtime_ns)
+                except OSError:
+                    pass
             except Exception as e:
                 LOGGER.error("Failed to write auto pipeline config: %s", e)
 
     def _update_config(self, updater: Callable[[dict[str, Any]], None]) -> dict[str, Any]:
         with self._cfg_lock:
             cfg = self._load_config()
+            if self._load_failed and self.config_path.is_file():   # the real file could not be read: do not overwrite it with defaults
+                LOGGER.error("Auto pipeline config unreadable; update skipped so the real file is not overwritten with defaults")
+                return cfg
             updater(cfg)
             self._save_config(cfg)
             return cfg
@@ -290,8 +337,10 @@ class AutoPipelineManager:
         }
 
     def toggle(self, enable: bool) -> dict[str, Any]:
+        was = bool(self._load_config().get("enabled"))
         self._update_config(lambda cfg: cfg.__setitem__("enabled", bool(enable)))
-        self.log(f"Automatic daily downloading & processing scheduler set to: {'ENABLED' if enable else 'DISABLED'}")
+        if was != bool(enable):   # log real changes only: repeated identical toggles looked like a stuck/restarting scheduler in the log
+            self.log(f"Automatic daily downloading & processing scheduler set to: {'ENABLED' if enable else 'DISABLED'}")
         return self.get_status()
 
     @staticmethod
@@ -400,6 +449,9 @@ class AutoPipelineManager:
             if processed:
                 st["processed_at"] = now_ist().isoformat(timespec="seconds")
                 st["processed_n_cld"] = h["n_cld"]              # how many cloud masks the processed result used (0 = processed without cloud filtering)
+            if processed or ("processed_n_dnb" not in st and _nightly_tifs(date_str)):   # baseline for the late-granule check (also set once for nights processed before it existed)
+                st["processed_n_dnb"] = h["n_dnb"]
+                st["processed_n_geo"] = h["n_geo"]
             cfg["night_state"][date_str] = st
         self._update_config(_upd)
 
@@ -584,6 +636,7 @@ class AutoPipelineManager:
                 active_run["pid"] = pid
                 active_run["log_file"] = str(log_file)
                 self._save_active_run(active_run)
+                started_mono = last_emit = time.monotonic()
                 with open(log_file, "r", encoding="utf-8", errors="replace") as rf:
                     while True:
                         while True:
@@ -596,6 +649,10 @@ class AutoPipelineManager:
                             out_s = line_filter(s) if line_filter else s
                             if out_s:
                                 self.log(f"[{prefix}] {out_s}")
+                                last_emit = time.monotonic()
+                        if time.monotonic() - last_emit >= HEARTBEAT_SECONDS:   # a long step (e.g. the NAS rescan) prints nothing for a long time: say it is alive, not stuck
+                            self.log(f"[{prefix}] still running (PID {pid}, {int((time.monotonic() - started_mono) // 60)} min elapsed, no new output yet)")
+                            last_emit = time.monotonic()
                         if self._stop_event.is_set():
                             self._terminate_proc(proc)
                             raise _StoppedByUser()

@@ -511,3 +511,22 @@ def test_daily_processing_dual_sat_cloud_masks_counters_and_manual_rerun(tmp_pat
     assert ns["processed_n_cld"] == 70
     assert len(cfg["last_change_status"]) == 10
     assert all(v == "OK" for v in cfg["last_change_status"].values())
+
+
+def test_config_audit_names_a_foreign_writer_and_an_unreadable_file_is_never_overwritten(tmp_path, monkeypatch):
+    """`enabled` flipped by another process is logged as CONFIG-AUDIT; a config that cannot be read is not overwritten with defaults."""
+    monkeypatch.setattr(ap, "PROJECT_ROOT", tmp_path)
+    mgr = ap.AutoPipelineManager()
+    mgr.toggle(True)
+    assert mgr._load_config()["enabled"] is True
+    other = json.loads(mgr.config_path.read_text())
+    other["enabled"] = False                                           # another process rewrites the file
+    time.sleep(0.02)
+    mgr.config_path.write_text(json.dumps(other))
+    assert mgr._load_config()["enabled"] is False
+    assert any("[CONFIG-AUDIT]" in l and "ANOTHER writer" in l for l in mgr.logs), mgr.logs[-5:]
+    mgr.toggle(True)
+    assert any("[CONFIG-AUDIT] `enabled` False -> True written by pid" in l for l in mgr.logs)
+    mgr.config_path.write_text("{ not json")                           # corrupt / unreadable
+    mgr._update_config(lambda c: c.__setitem__("enabled", False))
+    assert mgr.config_path.read_text() == "{ not json"                  # left alone, not replaced by defaults

@@ -243,3 +243,21 @@ def test_a_night_with_near_real_time_cloud_masks_keeps_being_checked_and_is_upda
     (data / "raw/cloud/NOAA21" / NIGHT / "CLDMSK_L2_VIIRS_NOAA21.A2026311.0001.002.x.nc").write_bytes(b"x")
     need, why = ap.night_needs_processing(NIGHT, {})
     assert need and "late NASA files" in why                                                              # all replaced: update the night now
+
+
+def test_touched_raw_files_do_not_re_process_a_night_with_a_recorded_baseline(cycle, monkeypatch):
+    """Regression: the downloader re-touches files already on the NAS; mtimes alone must not make a processed night look 'late' (endless --force re-processing)."""
+    run, root, conv = cycle
+    data = conv.parent / "nas_jpss"
+    h = ap.night_health(NIGHT)
+    state = {"processed_n_dnb": h["n_dnb"], "processed_n_geo": h["n_geo"]}
+    tif = root / "outputs/nightly/2026/11/vnl_noaa21_20261107_radiance.tif"
+    old = time.time() - 7200
+    os.utime(tif, (old, old))
+    for f in (data / "raw").rglob("*.nc"):
+        os.utime(f, None)                                                                                 # every raw file is newer than the raster (re-verified/re-touched)
+    need, why = ap.night_needs_processing(NIGHT, state)
+    assert not need, why
+    (data / "raw/dnb/NOAA21" / NIGHT / "VJ202DNB.A2026311.9999.nc").write_bytes(b"z")                   # a genuinely new DNB granule still triggers processing
+    need, why = ap.night_needs_processing(NIGHT, state)
+    assert need and "new DNB/geolocation granules" in why

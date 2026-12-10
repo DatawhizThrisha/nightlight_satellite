@@ -2652,15 +2652,7 @@ function updateDnbRasterLayer(dateStr) {
   const b = unifiedIntensityState.bounds || [[-15.0, 25.0], [75.0, 180.0]];
   const rasterBounds = Array.isArray(b[0]) ? b : [[b[0], b[1]], [b[2], b[3]]];
 
-  // Black base under the lights so the yellow/white DNB pixels stand out on any basemap
-  if (!map.getPane("dnbBackdrop")) {
-    map.createPane("dnbBackdrop");
-    map.getPane("dnbBackdrop").style.zIndex = 250;
-    map.getPane("dnbBackdrop").style.pointerEvents = "none";
-  }
-  dnbGroup.addLayer(window.L.rectangle(rasterBounds, {
-    pane: "dnbBackdrop", stroke: false, fill: true, fillColor: "#000", fillOpacity: 0.92, interactive: false, className: "dnb-black-base"
-  }));
+  // No black base: the DNB background stays transparent so the dark OSM basemap shows through and only lit pixels are drawn
   const rasterUrl = `/api/v1/intensity/dnb/${dateStr}.png?v=merc2-${encodeURIComponent(dateStr)}`;
   const imgOverlay = window.L.imageOverlay(rasterUrl, rasterBounds, {
     opacity: unifiedIntensityState.opacity,
@@ -2701,17 +2693,11 @@ function updateRawDnbLayer(dateStr) {
   if (!dateStr || dateStr === "merged" || dateStr === "range") { if (status) status.textContent = "pick a night"; return; }
   const b = unifiedIntensityState.bounds || [[-15.0, 25.0], [75.0, 180.0]];
   const bounds = Array.isArray(b[0]) ? b : [[b[0], b[1]], [b[2], b[3]]];
-  if (!map.getPane("dnbBackdrop")) {
-    map.createPane("dnbBackdrop");
-    map.getPane("dnbBackdrop").style.zIndex = 250;
-    map.getPane("dnbBackdrop").style.pointerEvents = "none";
-  }
-  const backdrop = window.L.rectangle(bounds, { pane: "dnbBackdrop", stroke: false, fill: true, fillColor: "#000", fillOpacity: 0.92, interactive: false });
-  const img = window.L.imageOverlay(`/outputs/pngs_raw/${encodeURIComponent(dateStr)}.png?v=raw1`, bounds, {
+  const img = window.L.imageOverlay(`/outputs/pngs_raw/${encodeURIComponent(dateStr)}.png?v=raw2-transparent`, bounds, {
     opacity: unifiedIntensityState.opacity, interactive: false, zIndex: 1, className: "dnb-raw-raster"
   });
   img.on("error", () => { if (status) status.textContent = "not built"; });
-  rawDnbOverlay = window.L.layerGroup([backdrop, img]).addTo(map);
+  rawDnbOverlay = window.L.layerGroup([img]).addTo(map);
   if (status) status.textContent = dateStr.substring(5);
 }
 function setRawDnb(on) {

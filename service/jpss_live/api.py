@@ -1011,6 +1011,10 @@ class DownloadPipelineRunner:
                     time.sleep(0.5)
                     if self.process.poll() is None:
                         self.process.kill()
+                    try:
+                        self.process.wait(timeout=5)  # reap, so the killed child does not stay <defunct>
+                    except Exception:
+                        pass
                     self.running = False
                     self.finished_at = datetime.now()
                     self.progress["status"] = "stopped"
@@ -1328,6 +1332,10 @@ class MasterPipelineRunner:
                     time.sleep(0.5)
                     if self.process.poll() is None:
                         self.process.kill()
+                    try:
+                        self.process.wait(timeout=5)  # reap, so the killed child does not stay <defunct>
+                    except Exception:
+                        pass
                     self.running = False
                     self.current_stage = "STOPPED"
                     self.finished_at = datetime.now()
@@ -2789,6 +2797,14 @@ def start_pattern_engine(request: PatternEngineRunRequest) -> dict[str, Any]:
     log_path = PROJECT_ROOT / "data/logs/pattern_engine.log"
     log_handle = log_path.open("a", encoding="utf-8")
     process = subprocess.Popen(command, cwd=PROJECT_ROOT, env=env, stdout=log_handle, stderr=subprocess.STDOUT, start_new_session=True)
+
+    def _reap() -> None:  # nobody else waits on this detached job: without this it stays <defunct> (zombie) in the API container until restart
+        try:
+            process.wait()
+        finally:
+            log_handle.close()
+
+    threading.Thread(target=_reap, name=f"reap-pattern-{process.pid}", daemon=True).start()
     return {"status": "started", "pid": process.pid, "log": str(log_path), "overrides": overrides}
 
 
@@ -4165,8 +4181,10 @@ def get_intensity_dnb_png(date: str):
         r = np.interp(log_val, xp, rp).astype(np.uint8)
         g = np.interp(log_val, xp, gp).astype(np.uint8)
         b = np.interp(log_val, xp, bp).astype(np.uint8)
-        a = np.zeros_like(r, dtype=np.uint8)
-        a[smooth_mask] = 255
+        # Transparent background: dim glow (< ~0.6 nW) is fully transparent so the basemap shows through;
+        # alpha ramps to opaque by ~3 nW (log1p 1.4) where real lights start.
+        a = (np.clip((log_val - 0.45) / (1.4 - 0.45), 0, 1) * 255).astype(np.uint8)
+        a[~smooth_mask] = 0
 
         rgba = np.stack([r, g, b, a], axis=-1)
         base_img = Image.fromarray(rgba, "RGBA")

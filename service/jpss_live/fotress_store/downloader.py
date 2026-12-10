@@ -487,8 +487,11 @@ class Downloader:
                 self.source.download([g for g, _ in todo], stage)
                 for g, target in todo:
                     got = stage / local_name(g)
-                    if got.is_file() and got.stat().st_size > 0:
-                        got.replace(target)
+                    try:
+                        if got.is_file() and got.stat().st_size > 0:
+                            got.replace(target)
+                    except OSError as exc:  # NAS race: the staged file vanished between the check and the move; skip it, the next hourly cycle fetches it again (do NOT crash the whole download)
+                        self.say(f"[WARN] could not move {got.name} into place: {exc}", None)
                 try:
                     stage.rmdir()
                 except OSError:
