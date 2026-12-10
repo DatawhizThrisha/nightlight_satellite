@@ -105,3 +105,9 @@ Not touched / out of scope unless asked: AOI timeline black backdrop (`aoiTl.bac
 ### 2026-12-10 prod browser still showed the black DNB backdrop (committed on dev)
 - Cause: same code/images on 8099 and 8199 (md5 of app.js and merged.png identical), but index.html still loaded `app.js?v=restyle-11` - the version string was not bumped when the backdrop was removed on 2026-12-09, so browsers that had cached it kept the old app.js (black rectangle at 0.92 opacity under the DNB layer hides the basemap; dev on a new origin had no cache).
 - Fix: app.js ?v=restyle-12, pipeline_health.js ?v=restyle-7, nginx `location ~* \.(js|css)$ { Cache-Control: no-cache }`. RULE: bump the ?v= of any changed script/css in index.html.
+
+### 2026-12-10 new India boundary (dev folder + 8199 only, committed? NO - uncommitted; production untouched). NOTE: the API reads a SECOND copy, service/assets/india_boundary_web.geojson (identical to the frontend one before); the build script now writes both.
+- User supplied `/home/keerthana/thrisha/india-boundary.geojson` (20 MB, 867k points, 36 state features, CRS84, props `st_name`; 2 features have no name, 1 invalid geometry; names have typos e.g. Aasam/Sikkam/Tamil Naidu; ~6 deg2 larger than the old file = disputed territory included).
+- Everything (map, `/api/aoi/countries*`, `_india_boundary_shapes`, AOI tools) reads `frontend/assets/india_boundary_web.geojson`, so that file was REPLACED (old one in git history). Too heavy to ship raw -> `tools/build_india_boundary_web.py <src> [tol]` simplifies (0.002 deg ~200 m, topology kept, make_valid, 5-decimal coords): 1.27 MB, 36 features, props st_name/STATE/country. Differs from the full file by 0.127 of 296.6 deg2.
+- `app.js` boundary URL got `?v=2026-12-10`, app.js ?v=restyle-13 (cache bust).
+- Not touched: `india_boundary 3.geojson` (57 MB, unused), `neighboring_countries.geojson`, `world-administrative-boundaries.geojson`.

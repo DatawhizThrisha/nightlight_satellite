@@ -1,5 +1,5 @@
 const $ = (id) => document.querySelector(`#${id}`);
-const INDIA_BOUNDARY_URL = new URL("assets/india_boundary_web.geojson", document.baseURI).href;
+const INDIA_BOUNDARY_URL = new URL("assets/india_boundary_web.geojson?v=2026-12-10", document.baseURI).href;
 const GANGA_EXPRESSWAY_URL = new URL("assets/ganga_expressway.geojson", document.baseURI).href;
 const DNB_LAYER_LABEL = "DNB layer";
 const SMOOTH_DNB_LAYER_LABEL = "Smooth Orange-Yellow DNB";
